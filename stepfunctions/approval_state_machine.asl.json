@@ -1,0 +1,41 @@
+{
+  "Comment": "AI Patch Approval Workflow",
+  "StartAt": "WaitForApproval",
+  "States": {
+    "WaitForApproval": {
+      "Type": "Wait",
+      "Seconds": 3600,
+      "Next": "CheckApproval"
+    },
+    "CheckApproval": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.approved",
+          "BooleanEquals": true,
+          "Next": "RunSSMAutomation"
+        }
+      ],
+      "Default": "AbortPatch"
+    },
+    "RunSSMAutomation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:${aws_region}:${account_id}:function:${name_prefix}-lambda",
+        "Payload": {
+          "action": "run_ssm",
+          "cve": "$.cve",
+          "instance_id": "$.instance_id",
+          "patch_mode": "$.patch_mode"
+        }
+      },
+      "End": true
+    },
+    "AbortPatch": {
+      "Type": "Fail",
+      "Error": "PatchNotApproved",
+      "Cause": "User did not approve patch"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "0.3",
+  "description": "AIOPS RHEL 8 patch automation with conditional logic",
+  "parameters": {
+    "InstanceId": { "type": "String" },
+    "PatchMode": { "type": "String", "allowedValues": ["baseline","security","full"] }
+  },
+  "mainSteps": [
+    {
+      "name": "createImage",
+      "action": "aws:createImage",
+      "nextStep": "branchPatchMode",
+      "inputs": {
+        "InstanceId": "{{ InstanceId }}",
+        "ImageName": "AI-Patch-{{ InstanceId }}-{{ automation:executionId }}",
+        "NoReboot": true
+      }
+    },
+    {
+      "name": "branchPatchMode",
+      "action": "aws:branch",
+      "inputs": {
+        "Choices": [
+          {
+            "Variable": "{{ PatchMode }}",
+            "StringEquals": "baseline",
+            "NextStep": "baselinePatch"
+          },
+          {
+            "Variable": "{{ PatchMode }}",
+            "StringEquals": "security",
+            "NextStep": "securityUpdate"
+          },
+          {
+            "Variable": "{{ PatchMode }}",
+            "StringEquals": "full",
+            "NextStep": "fullUpdate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "baselinePatch",
+      "action": "aws:runCommand",
+      "isEnd": true,
+      "inputs": {
+        "DocumentName": "AWS-RunPatchBaseline",
+        "InstanceIds": ["{{ InstanceId }}"],
+        "Parameters": {
+          "Operation": ["Install"],
+          "RebootOption": ["RebootIfNeeded"]
+        }
+      }
+    },
+    {
+      "name": "securityUpdate",
+      "action": "aws:runCommand",
+      "isEnd": true,
+      "inputs": {
+        "DocumentName": "AWS-RunShellScript",
+        "InstanceIds": ["{{ InstanceId }}"],
+        "Parameters": {
+          "commands": [
+            "dnf upgrade --security -y",
+            "if ! needs-restarting -r; then reboot; fi"
+          ]
+        }
+      }
+    },
+    {
+      "name": "fullUpdate",
+      "action": "aws:runCommand",
+      "isEnd": true,
+      "inputs": {
+        "DocumentName": "AWS-RunShellScript",
+        "InstanceIds": ["{{ InstanceId }}"],
+        "Parameters": {
+          "commands": [
+            "dnf clean all",
+            "dnf upgrade -y",
+            "if ! needs-restarting -r; then reboot; fi"
+          ]
+        }
+      }
+    }
+  ]
+}

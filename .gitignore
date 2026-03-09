@@ -1,0 +1,31 @@
+# Local .terraform directories (providers, modules, etc.)
+**/.terraform/*
+
+# Terraform state files (often contain secrets)
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Variable files (usually contain sensitive data)
+*.tfvars
+*.tfvars.json
+
+# Local override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform plan files (binary, reproducible from code)
+*.tfplan
+
+# Terraform CLI configuration files
+.terraformrc
+terraform.rc
+
+# Local environment files (optional, if you use them)
+.env
+.env.*
